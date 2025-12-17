@@ -8,11 +8,18 @@ The plugin follows a modular, object-oriented architecture with clear separation
 
 ```
 company-order-metadata/
-├── company-order-metadata.php    # Bootstrap and dependency checking
+├── company-order-metadata.php
 ├── includes/
-│   ├── class-order-handler.php   # Business logic for reference codes
-│   └── class-admin-handler.php   # Admin UI integration
+│   ├── class-order-handler.php
+│   └── class-admin-handler.php
+├── tests/
+│   ├── bootstrap.php
+│   ├── TestCase.php
+│   ├── test-plugin.php
+│   ├── test-order-handler.php
+│   └── test-admin-handler.php
 └── README.md
+
 ```
 
 ### Core Components
@@ -153,6 +160,39 @@ Positioned after generation but before storage, giving maximum flexibility witho
 - Check customer support tickets for any issues
 - Review database growth patterns
 
+## Testing & Quality Assurance
+
+This plugin includes a full automated test suite built on top of the official
+WordPress and WooCommerce testing frameworks.
+
+### Testing Stack
+
+- PHPUnit (modern configuration, PHPUnit 9+ compatible)
+- WordPress test suite
+- WooCommerce legacy test helpers
+- Strict typing enabled across all tests
+- HPOS-compatible test coverage
+
+### Test Coverage
+
+The test suite covers:
+
+- Plugin bootstrap and dependency validation
+- Reference code generation and idempotency
+- Legacy and HPOS admin column rendering
+- Admin order detail display
+- Filter extensibility
+- XSS and output escaping
+- Graceful handling of invalid orders
+
+### Running Tests Locally
+
+```bash
+composer install
+export WP_TESTS_DIR=/path/to/wordpress-tests-lib
+vendor/bin/phpunit
+```
+
 ## Future Improvements
 
 If given more time, I would implement **async order processing via Action Scheduler**. Here's why and how:
@@ -275,6 +315,19 @@ Track these metrics in production:
 - Error rate in logs
 
 Set alerts if order creation time increases by >20% or if any PHP errors appear related to this plugin.
+
+## Stability & Maintenance
+
+This plugin is designed with long-term maintainability in mind:
+
+- No reliance on deprecated WordPress or WooCommerce APIs
+- Defensive bootstrap and dependency loading
+- Test suite prevents regressions during refactors
+- Compatible with future WooCommerce architectural changes (HPOS, async processing)
+
+The internal reference codes are immutable by design, ensuring data integrity
+across the entire order lifecycle.
+
 
 ---
 

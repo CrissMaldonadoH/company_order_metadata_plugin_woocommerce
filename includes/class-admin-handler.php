@@ -1,98 +1,87 @@
 <?php
+declare(strict_types=1);
 
 namespace CompanyOrderMetadata;
 
 defined('ABSPATH') || exit;
 
+final class AdminHandler
+{
+    public function __construct()
+    {
+        add_filter('manage_edit-shop_order_columns', [$this, 'add_column'], 20);
+        add_filter('manage_woocommerce_page_wc-orders_columns', [$this, 'add_column'], 20);
 
-class AdminHandler {
-   
-    public function __construct() {
-        $this->init_hooks();
+        add_action('manage_shop_order_posts_custom_column', [$this, 'render_column'], 10, 2);
+        add_action('manage_woocommerce_page_wc-orders_custom_column', [$this, 'render_hpos_column'], 10, 2);
+
+        add_action('woocommerce_admin_order_data_after_order_details', [$this, 'render_order_meta']);
+        add_filter('manage_edit-shop_order_sortable_columns', [$this, 'make_sortable']);
     }
-    
-    private function init_hooks() {
-        add_filter('manage_edit-shop_order_columns', array($this, 'add_order_column'), 20);
-        add_filter('manage_woocommerce_page_wc-orders_columns', array($this, 'add_order_column'), 20);
-        add_action('manage_shop_order_posts_custom_column', array($this, 'render_order_column'), 10, 2);
-        add_action('manage_woocommerce_page_wc-orders_custom_column', array($this, 'render_hpos_order_column'), 10, 2);
-        add_action('woocommerce_admin_order_data_after_order_details', array($this, 'display_reference_code'));
-        add_filter('manage_edit-shop_order_sortable_columns', array($this, 'make_column_sortable'));
-    }
-    
-    public function add_order_column($columns) {
-        // Insert before order actions column
-        $new_columns = array();
-        
-        foreach ($columns as $key => $value) {
-            if ('order_actions' === $key || 'wc_actions' === $key) {
-                $new_columns['company_reference'] = __('Reference Code', 'company-order-metadata');
+
+    public function add_column(array $columns): array
+    {
+        $output = [];
+
+        foreach ($columns as $key => $label) {
+            if (in_array($key, ['order_actions', 'wc_actions'], true)) {
+                $output['company_reference'] = __('Reference Code', 'company-order-metadata');
             }
-            $new_columns[$key] = $value;
+            $output[$key] = $label;
         }
-        
-        return $new_columns;
+
+        return $output;
     }
-    
-    public function render_order_column($column, $post_id) {
-        if ('company_reference' !== $column) {
+
+    public function render_column(string $column, int $post_id): void
+    {
+        if ($column !== 'company_reference') {
             return;
         }
-        
-        $order = wc_get_order($post_id);
+
+        $this->render_value(wc_get_order($post_id));
+    }
+
+    public function render_hpos_column(string $column, $order): void
+    {
+        if ($column !== 'company_reference') {
+            return;
+        }
+
+        $this->render_value($order);
+    }
+
+    private function render_value(?\WC_Order $order): void
+    {
         if (!$order) {
             return;
         }
-        
-        $this->output_reference_code($order);
+
+        $value = $order->get_meta(OrderHandler::META_KEY, true);
+
+        echo $value
+            ? '<code>' . esc_html($value) . '</code>'
+            : '<span class="na">—</span>';
     }
-    
-    public function render_hpos_order_column($column, $order) {
-        if ('company_reference' !== $column) {
+
+    public function render_order_meta(\WC_Order $order): void
+    {
+        $value = $order->get_meta(OrderHandler::META_KEY, true);
+
+        if (!$value) {
             return;
         }
-        
-        $this->output_reference_code($order);
+
+        echo '<div class="order_data_column">';
+        echo '<h3>' . esc_html__('Company Reference', 'company-order-metadata') . '</h3>';
+        echo '<code>' . esc_html($value) . '</code>';
+        echo '<p class="description">' .
+             esc_html__('Automatically generated and read-only.', 'company-order-metadata') .
+             '</p></div>';
     }
-    
-    private function output_reference_code($order) {
-        $reference_code = $order->get_meta(OrderHandler::META_KEY, true);
-        
-        if (empty($reference_code)) {
-            echo '<span class="na">—</span>';
-            return;
-        }
-        
-        printf(
-            '<code style="font-size: 11px; padding: 2px 6px; background: #f0f0f1; border-radius: 3px;">%s</code>',
-            esc_html($reference_code)
-        );
-    }
-    
-    public function display_reference_code($order) {
-        $reference_code = $order->get_meta(OrderHandler::META_KEY, true);
-        
-        if (empty($reference_code)) {
-            return;
-        }
-        
-        ?>
-        <div class="order_data_column" style="clear: both; padding-top: 12px;">
-            <h3 style="margin-bottom: 10px;"><?php esc_html_e('Company Reference', 'company-order-metadata'); ?></h3>
-            <p class="form-field form-field-wide">
-                <strong><?php esc_html_e('Internal Reference Code:', 'company-order-metadata'); ?></strong><br>
-                <code style="font-size: 14px; padding: 4px 8px; background: #f0f0f1; border-radius: 3px; display: inline-block; margin-top: 5px;">
-                    <?php echo esc_html($reference_code); ?>
-                </code>
-            </p>
-            <p class="description" style="margin-top: 5px;">
-                <?php esc_html_e('This code is automatically generated and cannot be edited.', 'company-order-metadata'); ?>
-            </p>
-        </div>
-        <?php
-    }
-    
-    public function make_column_sortable($columns) {
+
+    public function make_sortable(array $columns): array
+    {
         $columns['company_reference'] = 'company_reference';
         return $columns;
     }

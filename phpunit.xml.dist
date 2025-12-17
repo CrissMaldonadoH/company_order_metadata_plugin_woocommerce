@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<phpunit
+    bootstrap="tests/bootstrap.php"
+    colors="true"
+    verbose="true"
+    failOnRisky="true"
+    failOnWarning="true"
+    beStrictAboutTestsThatDoNotTestAnything="true"
+    executionOrder="random"
+    cacheResult="true"
+>
+    <php>
+        <ini name="display_errors" value="1"/>
+        <ini name="error_reporting" value="-1"/>
+        <ini name="date.timezone" value="UTC"/>
+
+        <env name="WP_TESTS_DIR" value="/tmp/wordpress-tests-lib"/>
+        <env name="WP_DEBUG" value="1"/>
+        <env name="WC_DEBUG" value="1"/>
+
+        <const name="WP_TESTS_PHPUNIT_POLYFILLS_PATH"
+               value="vendor/yoast/phpunit-polyfills"/>
+    </php>
+
+    <testsuites>
+        <testsuite name="Company Order Metadata">
+            <directory suffix=".php">tests/</directory>
+        </testsuite>
+    </testsuites>
+
+    <coverage processUncoveredFiles="true">
+        <include>
+            <directory suffix=".php">includes/</directory>
+            <file>company-order-metadata.php</file>
+        </include>
+
+        <exclude>
+            <directory>tests/</directory>
+            <directory>vendor/</directory>
+        </exclude>
+    </coverage>
+</phpunit>
